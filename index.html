@@ -20,7 +20,7 @@ LAYOUT: one screen per step. Desktop: arch photo beside the card text. Phone: ti
   --bg:#1c0e1b; --bg2:#2b1529; --card:rgba(255,236,244,.06); --card2:rgba(255,236,244,.1);
   --ink:#fdf0f4; --muted:#d3b6c6; --faint:#9c7f92; --line:rgba(255,220,235,.16);
   --rose:#ff8fae; --rose2:#ffb3c8; --roseInk:#2a0c1c; --foam:#fff8fb; --glow:#ffb38a;
-  --ok:#8fe3c0;
+  --ok:#8fe3c0; --bad:#ff9d9d;
   --display:"Fraunces", "Iowan Old Style", Georgia, serif;
   --text:"Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
   --r:22px;
@@ -175,6 +175,31 @@ h2{margin:0;font:400 clamp(32px,4.6vw,48px)/1.05 var(--display);font-variation-s
 .hist li{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;color:var(--muted)}
 .hist li b{color:var(--ink);font-weight:600}
 
+/* name gate */
+.gate{width:100%;max-width:380px;display:grid;gap:18px;justify-items:center;text-align:center}
+.lockb{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;position:relative;margin-bottom:6px;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9) 0 8%,rgba(255,255,255,.15) 26%,rgba(255,180,210,.15) 60%,rgba(170,215,255,.35) 100%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4),0 20px 50px -16px rgba(255,140,180,.6)}
+.lockb svg{width:40px;height:40px;stroke:var(--foam);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.lockb .shackle{transform-box:fill-box;transform-origin:100% 100%;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.lockb.open .shackle{transform:translateY(-3px) rotate(28deg)}
+.lockb .ring{position:absolute;inset:-7px;border-radius:50%;border:2.5px solid transparent;border-top-color:var(--rose);border-right-color:var(--rose);opacity:0;transition:opacity .2s}
+.lockb.loading .ring{opacity:1;animation:spin .8s linear infinite}
+.lockb.open{box-shadow:inset 0 0 0 1.5px rgba(143,227,192,.7),0 20px 50px -16px rgba(143,227,192,.6)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.gate-title{font:400 clamp(34px,6vw,46px)/1.05 var(--display);font-variation-settings:"SOFT" 100;letter-spacing:-.015em;cursor:default}
+.field{width:100%;min-height:58px;border:0;border-radius:18px;padding:0 20px;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);font:500 18px var(--text);text-align:center;outline:none;transition:box-shadow .2s,background .2s}
+.field::placeholder{color:var(--faint);font-weight:400}
+.field:focus{box-shadow:inset 0 0 0 2px var(--rose);background:var(--card2)}
+.field.bad{box-shadow:inset 0 0 0 2px var(--bad)}
+.gate .btn.primary{width:100%}
+.gate-msg{min-height:40px;margin:0;display:flex;align-items:center;justify-content:center}
+.gate-msg span{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;font-weight:600;font-size:15px;animation:enter .35s cubic-bezier(.2,.8,.2,1) both}
+.gate-msg .ok{color:var(--ok);background:rgba(143,227,192,.12);box-shadow:inset 0 0 0 1px rgba(143,227,192,.35)}
+.gate-msg .bad{color:var(--bad);background:rgba(255,157,157,.1);box-shadow:inset 0 0 0 1px rgba(255,157,157,.35)}
+.gate-msg svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.shake{animation:shake .42s ease}
+@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+
 @media (max-width:760px){
   .intro{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "photo" "body";row-gap:24px;text-align:left}
   .i-photo{max-width:360px}
@@ -184,6 +209,7 @@ h2{margin:0;font:400 clamp(32px,4.6vw,48px)/1.05 var(--display);font-variation-s
   .stamp{width:88px;height:88px;font-size:15px;right:-6px;bottom:28px}
   .i-body .btn.primary{width:100%}
   .screen{align-items:flex-start}
+  #s-gate{align-items:center}
   .bar .btn{flex:1 1 100%}
   .times{grid-template-columns:repeat(4,minmax(0,1fr))}
   .time:last-child{grid-column:1 / -1}
@@ -205,8 +231,22 @@ h2{margin:0;font:400 clamp(32px,4.6vw,48px)/1.05 var(--display);font-variation-s
 <div class="bubbles" id="bubbles" aria-hidden="true"></div>
 
 <main>
+  <!-- 0. Name gate -->
+  <section class="screen enter" id="s-gate" aria-labelledby="gate-label">
+    <form class="gate" id="gate-form" novalidate>
+      <div class="lockb in" id="lockb" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path class="shackle" d="M8 11V8a4 4 0 0 1 8 0v3"/><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M12 15.2v2"/></svg>
+        <span class="ring"></span>
+      </div>
+      <label class="gate-title in" id="gate-label" for="gate-name">Sinu nimi</label>
+      <input class="field in" id="gate-name" name="name" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Kirjuta siia" maxlength="40">
+      <button class="btn primary in" id="gate-btn" type="submit">Sisene</button>
+      <p class="gate-msg" id="gate-msg" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
   <!-- 1. Invitation -->
-  <section class="screen enter" id="s-intro" aria-labelledby="h-intro">
+  <section class="screen" id="s-intro" aria-labelledby="h-intro" hidden>
     <div class="intro">
       <div class="i-head in">
         <p class="kicker">Kutse</p>
@@ -353,7 +393,7 @@ const MAPS = 'https://maps.app.goo.gl/vHmXgKRspcAGyg7v9';
 let selDay = null, selMin = null, wishes = new Set(), booking = store.get();
 
 /* screens */
-const screens = ['#s-intro','#s-book','#s-done','#s-admin'];
+const screens = ['#s-gate','#s-intro','#s-book','#s-done','#s-admin'];
 function show(id, focus){
   for (const s of screens) { const el = $(s); if (s !== id) { el.hidden = true; el.classList.remove('enter'); } }
   const el = $(id); el.hidden = false; el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
@@ -478,6 +518,7 @@ async function notify(b, prev){
   const when = b.label + ', ' + b.start + '–' + b.end;
   const data = {
     _subject: (prev ? 'Broneering muudetud: ' : 'Uus broneering: ') + when,
+    'Nimi': guest || '—',
     'Tüüp': prev ? 'Muudetud broneering' : 'Uus broneering',
     'Päev': b.label,
     'Kellaaeg': b.start + '–' + b.end + ' (Bali aeg)',
@@ -539,9 +580,48 @@ function startAdmin(){
     <div class="cal" style="margin-top:18px"><a class="btn ghost" href="https://formspree.io/forms/mqpbkzql/submissions" target="_blank" rel="noopener">Ava broneeringud Formspree's</a></div></div>`;
 }
 
+/* name gate: only these names get in; remembered on this device */
+const ALLOWED = ['liis', 'martin'];
+const GATE = 'mullivann-guest';
+let guest = (() => { try { return localStorage.getItem(GATE) || ''; } catch (e) { return ''; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const ICON_OK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const ICON_NO = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+let gateBusy = false;
+$('#gate-name').addEventListener('input', () => { $('#gate-name').classList.remove('bad'); });
+$('#gate-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (gateBusy) return;
+  const field = $('#gate-name'), btn = $('#gate-btn'), msg = $('#gate-msg'), lock = $('#lockb');
+  const name = field.value.trim();
+  const shake = () => { field.classList.remove('shake'); void field.offsetWidth; field.classList.add('shake'); };
+  if (!name) { field.focus(); shake(); return; }
+  gateBusy = true; btn.disabled = true; btn.textContent = 'Kontrollin…'; msg.innerHTML = ''; field.blur();
+  lock.classList.add('loading');
+  await sleep(1200);
+  lock.classList.remove('loading');
+  if (ALLOWED.includes(name.normalize('NFC').toLowerCase())) {
+    lock.classList.add('open');
+    msg.innerHTML = '<span class="ok">' + ICON_OK + 'Ligipääs lubatud</span>';
+    btn.textContent = 'Tere, ' + cap(name.toLowerCase()) + '!';
+    guest = cap(name.toLowerCase());
+    try { localStorage.setItem(GATE, guest); } catch (err) {}
+    await sleep(1100);
+    gateBusy = false;
+    route();
+  } else {
+    msg.innerHTML = '<span class="bad">' + ICON_NO + 'Ligipääs keelatud</span>';
+    field.classList.add('bad'); shake();
+    btn.disabled = false; btn.textContent = 'Sisene'; gateBusy = false;
+    field.select();
+  }
+});
+if (!guest && matchMedia('(pointer:fine)').matches) setTimeout(() => $('#gate-name').focus(), 400);
+
 function route(){
+  if (!guest) { if ($('#s-gate').hidden) show('#s-gate'); return; }
   if (location.hash === '#admin') startAdmin();
-  else if (!$('#s-admin').hidden) show('#s-intro');
+  else if (!$('#s-admin').hidden || !$('#s-gate').hidden) show('#s-intro');
 }
 window.addEventListener('hashchange', route);
 
