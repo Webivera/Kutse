@@ -127,6 +127,13 @@ h2{margin:0;font:400 clamp(32px,4.6vw,48px)/1.05 var(--display);font-variation-s
 .chip::before{content:"";width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--muted);transition:all .2s}
 .chip[aria-pressed="true"]{background:rgba(255,143,174,.18);box-shadow:inset 0 0 0 1px var(--rose)}
 .chip[aria-pressed="true"]::before{background:var(--rose);box-shadow:none}
+.chip.add{box-shadow:inset 0 0 0 1px var(--rose2);color:var(--rose2);font-weight:600;border:0;background:transparent;outline-offset:3px}
+.chip.add::before{display:none}
+.chip.add[aria-expanded="true"]{background:rgba(255,143,174,.12)}
+.addrow{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;animation:enter .3s cubic-bezier(.2,.8,.2,1) both}
+.addrow .field{flex:1 1 220px;min-height:48px;font-size:16px;text-align:left;border-radius:14px;padding:0 16px}
+.addrow .btn{min-height:48px;flex:0 0 auto}
+.hint{margin:-4px 0 0;font-size:13px;color:var(--faint)}
 .bar{position:sticky;bottom:0;z-index:5;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:14px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
   background:linear-gradient(180deg,rgba(28,14,27,0),rgba(28,14,27,.92) 30%);}
 .bar-in{max-width:780px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:rgba(43,21,41,.9);box-shadow:inset 0 0 0 1px var(--line),0 20px 40px -20px rgba(0,0,0,.7);border-radius:26px;padding:12px 12px 12px 20px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
@@ -294,6 +301,16 @@ h2{margin:0;font:400 clamp(32px,4.6vw,48px)/1.05 var(--display);font-variation-s
       <div class="panel in">
         <div class="label" id="l-wish">Mida sooviksid juurde? <span>valikuline</span></div>
         <div class="chips" id="chips" role="group" aria-labelledby="l-wish"></div>
+        <form class="addrow" id="addrow" hidden novalidate>
+          <input class="field" id="add-input" type="text" autocomplete="off" maxlength="120" placeholder="Nt. roosid, jäätis" aria-label="Lisa oma soovid">
+          <button class="btn ghost" id="add-save" type="submit">Salvesta</button>
+        </form>
+        <p class="hint" id="add-hint" hidden>Eralda soovid komaga.</p>
+      </div>
+
+      <div class="panel in">
+        <div class="label" id="l-serv">Lisateenused <span>valikuline</span></div>
+        <div class="chips" id="services" role="group" aria-labelledby="l-serv"></div>
       </div>
 
       <div class="bar">
@@ -347,6 +364,9 @@ const WD = ['pühapäev','esmaspäev','teisipäev','kolmapäev','neljapäev','re
 const WS = ['P','E','T','K','N','R','L'];
 const MO = ['jaanuar','veebruar','märts','aprill','mai','juuni','juuli','august','september','oktoober','november','detsember'];
 const WISHES = ['Vein','Šampanja','Küünlad','Muusika','Maasikad','Šokolaad','Massaaž'];
+const SERVICES = ['Õhtusöök restoranis','Õhtusöök kodus','Edasi-tagasi taksoteenus'];
+const DINNERS = ['Õhtusöök restoranis','Õhtusöök kodus']; /* pick one or the other */
+const BRING = 'Ujumispüksid ja hea tuju';
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const pad = n => String(n).padStart(2,'0');
 const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
@@ -390,7 +410,7 @@ const MAPS = 'https://maps.app.goo.gl/vHmXgKRspcAGyg7v9';
 }
 
 /* state */
-let selDay = null, selMin = null, wishes = new Set(), booking = store.get();
+let selDay = null, selMin = null, wishes = new Set(), services = new Set(), customWishes = [], booking = store.get();
 
 /* screens */
 const screens = ['#s-gate','#s-intro','#s-book','#s-done','#s-admin'];
@@ -416,7 +436,9 @@ function renderTimes(){
   }).join('');
 }
 function renderChips(){
-  $('#chips').innerHTML = WISHES.map(w => `<button type="button" class="chip" aria-pressed="${wishes.has(w)}" data-w="${esc(w)}">${esc(w)}</button>`).join('');
+  $('#chips').innerHTML = [...WISHES, ...customWishes].map(w => `<button type="button" class="chip" aria-pressed="${wishes.has(w)}" data-w="${esc(w)}">${esc(w)}</button>`).join('')
+    + `<button type="button" class="chip add" id="add-btn" aria-expanded="${!$('#addrow').hidden}" aria-controls="addrow">Lisa+</button>`;
+  $('#services').innerHTML = SERVICES.map(w => `<button type="button" class="chip" aria-pressed="${services.has(w)}" data-s="${esc(w)}">${esc(w)}</button>`).join('');
 }
 /* exact moments for a Bali-time slot: Bali midnight of that day + minutes, minus the UTC+8 offset */
 function slotDates(dayIdx, min){
@@ -430,7 +452,7 @@ function renderSum(){
   if (selDay === null) { $('#sum-a').textContent = 'Vali päev'; $('#sum-b').textContent = 'ja seejärel kellaaeg'; btn.disabled = true; return; }
   $('#sum-a').textContent = cap(longDate(week[selDay]));
   if (selMin === null) { $('#sum-b').textContent = 'Nüüd vali kellaaeg'; btn.disabled = true; return; }
-  $('#sum-b').textContent = 'kell ' + minLabel(selMin) + '–' + minLabel(selMin + 120) + (wishes.size ? ' · ' + [...wishes].join(', ').toLowerCase() : '');
+  $('#sum-b').textContent = 'kell ' + minLabel(selMin) + '–' + minLabel(selMin + 120) + ([...wishes, ...services].length ? ' · ' + [...wishes, ...services].join(', ').toLowerCase() : '');
   btn.disabled = false;
 }
 $('#days').addEventListener('click', e => {
@@ -445,8 +467,39 @@ $('#times').addEventListener('click', e => {
 });
 $('#chips').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
+  if (b.id === 'add-btn') { toggleAdd(); return; }
   const w = b.dataset.w; wishes.has(w) ? wishes.delete(w) : wishes.add(w);
   b.setAttribute('aria-pressed', wishes.has(w)); renderSum();
+});
+/* Lisa+: her own extras, comma separated; each becomes a selected chip */
+function toggleAdd(open){
+  const row = $('#addrow'), show = open ?? row.hidden;
+  row.hidden = !show; $('#add-hint').hidden = !show;
+  $('#add-btn').setAttribute('aria-expanded', show);
+  if (show) $('#add-input').focus();
+}
+$('#addrow').addEventListener('submit', e => {
+  e.preventDefault();
+  const known = new Map([...WISHES, ...customWishes].map(w => [w.toLowerCase(), w]));
+  const items = $('#add-input').value.split(',').map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean);
+  for (const it of items) {
+    const name = known.get(it.toLowerCase()) || cap(it).slice(0, 40);
+    if (!known.has(name.toLowerCase())) { customWishes.push(name); known.set(name.toLowerCase(), name); }
+    wishes.add(name);
+  }
+  $('#add-input').value = '';
+  $('#addrow').hidden = true; $('#add-hint').hidden = true;
+  renderChips(); renderSum();
+  $('#add-btn').focus();
+});
+$('#add-input').addEventListener('keydown', e => { if (e.key === 'Escape') { toggleAdd(false); $('#add-btn').focus(); } });
+$('#services').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const w = b.dataset.s;
+  if (services.has(w)) services.delete(w);
+  else { if (DINNERS.includes(w)) DINNERS.forEach(d => services.delete(d)); services.add(w); }
+  renderChips(); renderSum();
+  const nb = $(`#services .chip[data-s="${CSS.escape(w)}"]`); if (nb) nb.focus();
 });
 /* arrow keys inside radio groups */
 for (const [grp, sel] of [['#days','.day'],['#times','.time']]) {
@@ -463,13 +516,14 @@ const utc = d => d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
 const TITLE = 'Mullivanni õhtu';
 function gcalUrl(b){
   const p = new URLSearchParams({action:'TEMPLATE', text:TITLE, ctz:'Asia/Makassar', dates:utc(new Date(b.startTs)) + '/' + utc(new Date(b.endTs)),
-    details:'Soe vesi, palju vahtu ja küünlavalgus.' + (b.wishes && b.wishes.length ? ' Soovid: ' + b.wishes.join(', ') + '.' : '') + '\nKaart: ' + MAPS, location:PLACE});
+    details:'Soe vesi, palju vahtu ja küünlavalgus.' + (b.wishes && b.wishes.length ? '\nSoovid: ' + b.wishes.join(', ') : '') + (b.services && b.services.length ? '\nLisateenused: ' + b.services.join(', ') : '') + '\nKaasa võtta: ' + BRING + '\nKaart: ' + MAPS, location:PLACE});
   return 'https://calendar.google.com/calendar/render?' + p.toString();
 }
+const icsEsc = t => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 function ics(b){
   const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mullivanni ohtu//ET','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',
     'UID:' + b.startTs + '@mullivanni-ohtu','DTSTAMP:' + utc(new Date()),'DTSTART:' + utc(new Date(b.startTs)),'DTEND:' + utc(new Date(b.endTs)),
-    'SUMMARY:' + TITLE,'DESCRIPTION:Soe vesi\\, palju vahtu ja küünlavalgus.' + (b.wishes && b.wishes.length ? ' Soovid: ' + b.wishes.join('\\, ') + '.' : '') + '\\nKaart: ' + MAPS,
+    'SUMMARY:' + TITLE,'DESCRIPTION:' + icsEsc('Soe vesi, palju vahtu ja küünlavalgus.' + (b.wishes && b.wishes.length ? '\nSoovid: ' + b.wishes.join(', ') : '') + (b.services && b.services.length ? '\nLisateenused: ' + b.services.join(', ') : '') + '\nKaasa võtta: ' + BRING + '\nKaart: ') + MAPS,
     'LOCATION:' + PLACE.replace(/,/g, '\\,'), 'URL:' + MAPS,'BEGIN:VALARM','TRIGGER:-PT1H','ACTION:DISPLAY','DESCRIPTION:' + TITLE + ' tunni pärast','END:VALARM','END:VEVENT','END:VCALENDAR'];
   return L.join('\r\n') + '\r\n';
 }
@@ -492,7 +546,7 @@ function ticketHtml(b){
   const s = new Date(b.startTs), e = new Date(b.endTs), ev = new Date(b.dayTs || b.startTs);
   const dayTxt = b.label || cap(longDate(ev)), timeTxt = (b.start && b.end) ? b.start + '–' + b.end : hm(s) + '–' + hm(e);
   return `<div class="t-row"><span class="t-day">${esc(dayTxt)}</span><span class="t-time">${esc(timeTxt)}</span></div>
-    <div class="t-meta"><span>Kestus <b>2 tundi</b></span><span>Koht <a class="maplink" href="${MAPS}" target="_blank" rel="noopener">${esc(PLACE)}</a></span>${b.wishes && b.wishes.length ? `<span>Soovid <b>${esc(b.wishes.join(', ').toLowerCase())}</b></span>` : ''}</div>`;
+    <div class="t-meta"><span>Kestus: <b>2 tundi</b></span><span>Koht: <a class="maplink" href="${MAPS}" target="_blank" rel="noopener">${esc(PLACE)}</a></span>${b.wishes && b.wishes.length ? `<span>Soovid: <b>${esc(b.wishes.join(', ').toLowerCase())}</b></span>` : ''}${b.services && b.services.length ? `<span>Lisateenused: <b>${esc(b.services.join(', ').toLowerCase())}</b></span>` : ''}<span>Kaasa võtta: <b>${esc(BRING)}</b></span></div>`;
 }
 function renderDone(b){
   $('#ticket').innerHTML = ticketHtml(b);
@@ -523,6 +577,8 @@ async function notify(b, prev){
     'Päev': b.label,
     'Kellaaeg': b.start + '–' + b.end + ' (Bali aeg)',
     'Soovid': b.wishes && b.wishes.length ? b.wishes.join(', ').toLowerCase() : 'pole',
+    'Lisateenused': b.services && b.services.length ? b.services.join(', ').toLowerCase() : 'pole',
+    'Omad soovid (Lisa+)': (b.wishes || []).filter(w => !WISHES.includes(w)).join(', ') || 'pole',
     'Koht': PLACE + ' — ' + MAPS,
     'Lisa Google kalendrisse': gcalUrl(b)
   };
@@ -540,7 +596,7 @@ $('#confirm').addEventListener('click', async () => {
   btn.disabled = true; btn.textContent = 'Kinnitan…';
   const [s, e] = slotDates(selDay, selMin);
   const ev = week[selDay]; /* the evening she picked */
-  const b = {day: ymd(ev), dayTs: ev.getTime(), min: selMin, tz: 'Asia/Makassar', start: minLabel(selMin), end: minLabel(selMin + 120), label: cap(longDate(ev)), startTs: s.getTime(), endTs: e.getTime(), wishes: [...wishes], createdAt: Date.now()};
+  const b = {day: ymd(ev), dayTs: ev.getTime(), min: selMin, tz: 'Asia/Makassar', start: minLabel(selMin), end: minLabel(selMin + 120), label: cap(longDate(ev)), startTs: s.getTime(), endTs: e.getTime(), wishes: [...wishes], services: [...services], createdAt: Date.now()};
   const prev = store.get(); /* a booking she made earlier on this device means this is a change */
   booking = b; store.set(b);
   const saved = await notify(b, prev && prev.startTs ? prev : null);
@@ -557,6 +613,8 @@ function openBooking(){
     const i = week.findIndex(d => ymd(d) === booking.day);
     if (i >= 0) { selDay = i; if (SLOTS.includes(booking.min)) selMin = booking.min; }
     wishes = new Set(booking.wishes || []);
+    services = new Set(booking.services || []);
+    customWishes = (booking.wishes || []).filter(w => !WISHES.includes(w));
   }
   renderDays(); renderTimes(); renderChips(); renderSum();
   show('#s-book', '#h-book');
