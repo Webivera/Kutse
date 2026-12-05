@@ -432,19 +432,17 @@ function ics(b){
     'LOCATION:' + PLACE.replace(/,/g, '\\,'), 'URL:' + MAPS,'BEGIN:VALARM','TRIGGER:-PT1H','ACTION:DISPLAY','DESCRIPTION:' + TITLE + ' tunni pärast','END:VALARM','END:VEVENT','END:VCALENDAR'];
   return L.join('\r\n') + '\r\n';
 }
-let downloads = null;
-/* Apple Calendar: hands an .ics file to the viewer (iPhone shows "Add to Calendar", Mac opens Calendar) */
-async function saveIcs(b, note){
-  const say = t => { if (note) { note.textContent = t; note.hidden = !t; } };
-  say('');
-  if (!downloads && window.claude && window.claude.use) downloads = await window.claude.use('downloads').catch(() => null);
-  if (!downloads) { say('Siin vaates ei saa kalendrifaili salvestada. Ava leht telefoni brauseris või kasuta Google Calendari.'); return; }
-  try { await downloads.save({filename:'mullivanni-ohtu.ics', data: ics(b)}); say('Ava salvestatud fail, et see Apple kalendrisse lisada.'); }
-  catch (e) {
-    const c = e && e.code;
-    if (c === 'declined') return;
-    if (c === 'rate_limited') say('Hetk, proovi uuesti.');
-    else say('Kalendrifaili ei saanud siin salvestada. Ava leht telefoni brauseris või kasuta Google Calendari.');
+/* Apple Calendar: hands an .ics file to the browser (iPhone Safari shows "Add to Calendar", Mac opens Calendar) */
+function saveIcs(b, note){
+  try {
+    const url = URL.createObjectURL(new Blob([ics(b)], {type:'text/calendar;charset=utf-8'}));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'mullivanni-ohtu.ics';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    if (note) note.hidden = true;
+  } catch (e) {
+    if (note) { note.textContent = 'Kalendrifaili ei saanud avada. Kasuta Google Calendari või ava leht Safari\'s.'; note.hidden = false; }
   }
 }
 
@@ -473,31 +471,38 @@ function burst(el){
   }
 }
 
-/* database */
-let db = null, dbReady = null;
-function getDb(){
-  if (!dbReady) dbReady = (window.claude && window.claude.use ? Promise.race([window.claude.use('db'), new Promise(r => setTimeout(() => r(null), 10000))]) : Promise.resolve(null)).then(v => (db = v)).catch(() => null);
-  return dbReady;
+/* notifications: the booking is sent to a private ntfy.sh channel, which pushes it to the ntfy app on my phone */
+const NTFY = 'https://ntfy.sh';
+const TOPIC = 'kutse-a1f9d3c52fe5acd5';
+async function notify(b){
+  const wish = b.wishes && b.wishes.length ? 'Soovid: ' + b.wishes.join(', ').toLowerCase() : 'Lisasoove pole';
+  const gcal = gcalUrl(b);
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const r = await fetch(NTFY, {method:'POST', signal: ctl.signal, body: JSON.stringify({
+      topic: TOPIC, priority: 5, tags: ['bathtub','heart'],
+      title: 'Mullivanni õhtu: ' + b.label + ', ' + b.start + '–' + b.end,
+      message: 'Ta broneeris aja! ' + wish + '.',
+      click: gcal,
+      actions: [{action:'view', label:'Lisa kalendrisse', url: gcal}, {action:'view', label:'Kaart', url: MAPS}]
+    })});
+    return r.ok;
+  } catch (e) { return false; } finally { clearTimeout(t); }
 }
-const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({code:'timeout'}), ms))]);
 
 $('#confirm').addEventListener('click', async () => {
   if (selDay === null || selMin === null) return;
   const btn = $('#confirm'); burst(btn);
   btn.disabled = true; btn.textContent = 'Kinnitan…';
   const [s, e] = slotDates(selDay, selMin);
-  const ev = week[selDay]; /* the evening she picked; a 00:00 start belongs to this evening */
+  const ev = week[selDay]; /* the evening she picked */
   const b = {day: ymd(ev), dayTs: ev.getTime(), min: selMin, tz: 'Asia/Makassar', start: minLabel(selMin), end: minLabel(selMin + 120), label: cap(longDate(ev)), startTs: s.getTime(), endTs: e.getTime(), wishes: [...wishes], createdAt: Date.now()};
   booking = b; store.set(b);
-  let saved = false;
-  try {
-    const d = await getDb();
-    if (d) { await withTimeout(d.collection('bookings').doc('b' + b.createdAt).set(b), 12000); saved = true; }
-  } catch (err) { saved = false; }
+  const saved = await notify(b);
   renderDone(b);
   const note = $('#save-note');
   note.className = 'note ' + (saved ? 'ok' : 'warn');
-  note.textContent = saved ? 'Broneering on salvestatud ja jõudis minuni.' : 'Broneering ei jõudnud minuni. Tee sellest lehest ekraanipilt ja saada see mulle.';
+  note.textContent = saved ? 'Broneering jõudis minuni.' : 'Broneering ei jõudnud minuni. Tee sellest lehest ekraanipilt ja saada see mulle.';
   setTimeout(() => { show('#s-done', '#h-done'); btn.textContent = 'Kinnita broneering'; btn.disabled = false; }, 450);
 });
 
@@ -522,42 +527,47 @@ function refreshAgain(){
   if (has) { const ev = new Date(booking.dayTs || booking.startTs); $('#again-t').textContent = WD[ev.getDay()] + ' kell ' + (booking.start || hm(new Date(booking.startTs))); }
 }
 
-/* admin view */
-let adminStarted = false;
-async function startAdmin(){
-  show('#s-admin');
-  if (adminStarted) return; adminStarted = true;
+/* admin view (#admin): reads the ntfy channel. ntfy.sh keeps messages for 12 hours; the push notifications stay in the app. */
+let adminTimer = null;
+function fromGcal(url){
+  const m = /dates=(\d{8}T\d{6}Z)%2F(\d{8}T\d{6}Z)/.exec(url || '');
+  if (!m) return null;
+  const p = x => Date.UTC(+x.slice(0,4), +x.slice(4,6) - 1, +x.slice(6,8), +x.slice(9,11), +x.slice(11,13));
+  return {startTs: p(m[1]), endTs: p(m[2])};
+}
+async function loadAdmin(){
   const body = $('#a-body'), live = $('#live'), liveT = $('#live-t');
-  const user = window.claude && window.claude.use ? await window.claude.use('user').catch(() => null) : null;
-  const owner = user ? await user.isOwner().catch(() => false) : false;
-  if (!owner) {
-    body.innerHTML = '<div class="panel empty"><b>See vaade on ainult korraldajale.</b>Ava leht oma Claude\'i kontoga.</div>';
-    liveT.textContent = 'Pole ligipääsu'; return;
+  let rows;
+  try {
+    const r = await fetch(NTFY + '/' + TOPIC + '/json?poll=1&since=all');
+    if (!r.ok) throw 0;
+    rows = (await r.text()).split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } })
+      .filter(x => x && x.event === 'message').sort((a, b) => b.time - a.time);
+  } catch (e) { live.classList.remove('live'); liveT.textContent = 'Ühendus puudub'; return; }
+  live.classList.add('live'); liveT.textContent = 'Uueneb ise';
+  if (!rows.length) {
+    body.innerHTML = '<div class="panel empty"><b>Siin pole praegu broneeringut.</b>Uus broneering ilmub siia kohe ja püsib siin 12 tundi. Teavitus jõuab ka su telefoni ntfy äppi ja jääb sinna alles.</div>';
+    return;
   }
-  const d = await getDb();
-  if (!d) { body.innerHTML = '<div class="panel empty"><b>Andmebaas pole kättesaadav.</b>Proovi lehte hiljem uuesti avada.</div>'; liveT.textContent = 'Ühendus puudub'; return; }
-  const timer = setTimeout(() => { liveT.textContent = 'Ühendust ei saa veel'; }, 10000);
-  d.collection('bookings').orderBy('createdAt', 'desc').limit(50).onSnapshot(snap => {
-    if (!snap.metadata.fromCache) clearTimeout(timer);
-    live.classList.add('live'); liveT.textContent = 'Uueneb ise';
-    const rows = snap.docs.map(x => x.data()).filter(x => x && typeof x.startTs === 'number');
-    if (!rows.length) {
-      body.innerHTML = '<div class="panel empty"><b>Veel pole broneeringut.</b>Kui ta aja valib, ilmub see siia kohe.</div>'; return;
-    }
-    const b = rows[0], c = new Date(b.createdAt);
-    body.innerHTML = `<div class="ticket">${ticketHtml(b)}</div>
-      <p class="note" style="margin:0">Broneeritud ${esc(c.getDate() + '. ' + MO[c.getMonth()] + ' kell ' + hm(c))}</p>
-      <div class="cal" style="justify-content:flex-start">
-        <a class="btn ghost" href="${esc(gcalUrl(b))}" target="_blank" rel="noopener">Lisa Google Calendarisse</a>
-        <button class="btn ghost" type="button" id="a-ics">Lisa Apple kalendrisse</button>
-      </div>
-      <p class="note" id="a-note" style="margin:0" hidden></p>
-      ${rows.length > 1 ? `<div class="panel"><div class="label">Varasemad valikud <span>${rows.length - 1}</span></div><ul class="hist">${rows.slice(1).map(r => {
-        const s = new Date(r.startTs), e = new Date(r.endTs), cc = new Date(r.createdAt), ev = new Date(r.dayTs || r.startTs);
-        return `<li><b>${esc(r.label || cap(longDate(ev)))}, ${esc(r.start && r.end ? r.start + '–' + r.end : hm(s) + '–' + hm(e))}</b><span>muudetud ${esc(cc.getDate() + '.' + (cc.getMonth()+1) + ' ' + hm(cc))}</span></li>`;
-      }).join('')}</ul></div>` : ''}`;
-    const ib = $('#a-ics'); if (ib) ib.addEventListener('click', () => saveIcs(b, $('#a-note')));
-  }, () => { clearTimeout(timer); live.classList.remove('live'); liveT.textContent = 'Ühendus katkes'; });
+  const x = rows[0], c = new Date(x.time * 1000), when = fromGcal(x.click);
+  body.innerHTML = `<div class="ticket"><div class="t-row"><span class="t-day">${esc(String(x.title || '').replace(/^Mullivanni õhtu: /, ''))}</span></div>
+      <div class="t-meta"><span>${esc(x.message || '')}</span><span>Koht <a class="maplink" href="${MAPS}" target="_blank" rel="noopener">${esc(PLACE)}</a></span></div></div>
+    <p class="note" style="margin:0">Broneeritud ${esc(c.getDate() + '. ' + MO[c.getMonth()] + ' kell ' + hm(c))}</p>
+    <div class="cal" style="justify-content:flex-start">
+      ${/^https:\/\/calendar\.google\.com\//.test(x.click || '') ? `<a class="btn ghost" href="${esc(x.click)}" target="_blank" rel="noopener">Lisa Google Calendarisse</a>` : ''}
+      ${when ? '<button class="btn ghost" type="button" id="a-ics">Lisa Apple kalendrisse</button>' : ''}
+    </div>
+    ${rows.length > 1 ? `<div class="panel"><div class="label">Varasemad valikud <span>${rows.length - 1}</span></div><ul class="hist">${rows.slice(1).map(r => {
+      const cc = new Date(r.time * 1000);
+      return `<li><b>${esc(String(r.title || '').replace(/^Mullivanni õhtu: /, ''))}</b><span>muudetud ${esc(cc.getDate() + '.' + (cc.getMonth()+1) + ' ' + hm(cc))}</span></li>`;
+    }).join('')}</ul></div>` : ''}`;
+  const ib = $('#a-ics');
+  if (ib && when) ib.addEventListener('click', () => saveIcs({...when, wishes: []}, null));
+}
+function startAdmin(){
+  show('#s-admin');
+  if (adminTimer) return;
+  loadAdmin(); adminTimer = setInterval(loadAdmin, 30000);
 }
 
 function route(){
@@ -568,10 +578,6 @@ window.addEventListener('hashchange', route);
 
 refreshAgain();
 route();
-if (window.claude && window.claude.use) {
-  window.claude.use('downloads').then(v => { downloads = v; }).catch(() => {});
-  getDb();
-}
 }
 </script>
 </body>
