@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mullivanni õhtu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/*
+VOICE: tender, playful, intimate. Few hues, lots of air, warm light.
+IDEA: a hand-delivered invitation card for an evening in the tub; the booking step behaves like a reservation slip.
+PICTURE: the couple photo in an arched "bathroom window" frame, with soft bubbles drifting up the whole page.
+COLOUR and TYPE: one night palette (deep plum ground, blush ink, rose accent, foam white). Fraunces soft italic for display, Manrope for text.
+LAYOUT: one screen per step. Desktop: arch photo beside the card text. Phone: title, photo, then controls.
+*/
+:root{
+  color-scheme:dark;
+  --bg:#1c0e1b; --bg2:#2b1529; --card:rgba(255,236,244,.06); --card2:rgba(255,236,244,.1);
+  --ink:#fdf0f4; --muted:#d3b6c6; --faint:#9c7f92; --line:rgba(255,220,235,.16);
+  --rose:#ff8fae; --rose2:#ffb3c8; --roseInk:#2a0c1c; --foam:#fff8fb; --glow:#ffb38a;
+  --ok:#8fe3c0;
+  --display:"Fraunces", "Iowan Old Style", Georgia, serif;
+  --text:"Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r:22px;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--text);overflow-x:clip;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(60vmax 50vmax at 8% -5%, rgba(255,160,130,.22), transparent 60%),
+    radial-gradient(55vmax 45vmax at 100% 105%, rgba(255,120,170,.18), transparent 60%),
+    linear-gradient(180deg,var(--bg),var(--bg2));
+  background-attachment:fixed}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--rose2);outline-offset:3px;border-radius:12px}
+
+/* bubbles */
+.bubbles{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.bubble{position:absolute;bottom:-12vh;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;
+  background:radial-gradient(circle at 32% 28%, rgba(255,255,255,.85) 0 7%, rgba(255,255,255,.12) 22%, rgba(255,190,220,.06) 58%, rgba(170,215,255,.22) 88%, rgba(255,255,255,.35) 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);opacity:.75;
+  animation:rise var(--d) linear var(--delay) infinite}
+@keyframes rise{
+  0%{transform:translate3d(0,0,0) scale(.8);opacity:0}
+  10%{opacity:.75}
+  50%{transform:translate3d(var(--sway),-60vh,0) scale(1)}
+  100%{transform:translate3d(0,-125vh,0) scale(1.08);opacity:0}}
+
+main{position:relative;z-index:1}
+.screen{min-height:100svh;display:flex;align-items:center;justify-content:center;
+  padding-block:clamp(24px,5vw,56px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.screen.enter .in{animation:enter .7s cubic-bezier(.2,.8,.2,1) both}
+.screen.enter .in:nth-child(2){animation-delay:.08s}
+.screen.enter .in:nth-child(3){animation-delay:.16s}
+@keyframes enter{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+/* intro */
+.intro{width:100%;max-width:1080px;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1fr);
+  grid-template-areas:"photo head" "photo body";align-items:center;column-gap:clamp(32px,6vw,88px);row-gap:20px}
+.i-head{grid-area:head;align-self:end}
+.i-body{grid-area:body;align-self:start;display:grid;gap:22px}
+.i-photo{grid-area:photo;position:relative;margin:0;justify-self:center;width:100%;max-width:440px}
+.arch{position:relative;border-radius:999px 999px 28px 28px;overflow:hidden;aspect-ratio:4/5.4;
+  box-shadow:0 40px 80px -30px rgba(0,0,0,.6),0 0 0 1px var(--line);background:var(--bg2)}
+.arch img{width:100%;height:100%;object-fit:cover;object-position:50% 58%;display:block;transform:scale(1.04);animation:breathe 14s ease-in-out infinite alternate}
+@keyframes breathe{to{transform:scale(1.12) translateY(-1.5%)}}
+.arch::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(28,14,27,.45))}
+.halo{position:absolute;inset:-8% -10% auto;height:70%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,170,140,.35),transparent);filter:blur(10px);z-index:-1}
+.stamp{position:absolute;right:-14px;bottom:44px;width:104px;height:104px;border-radius:50%;display:grid;place-items:center;text-align:center;
+  background:var(--rose);color:var(--roseInk);font:italic 600 17px/1.05 var(--display);transform:rotate(-12deg);
+  box-shadow:0 14px 30px -10px rgba(255,120,160,.6);animation:bob 5s ease-in-out infinite}
+.stamp small{display:block;font:600 11px/1.2 var(--text);font-style:normal;margin-top:4px;opacity:.8}
+@keyframes bob{50%{transform:rotate(-8deg) translateY(-6px)}}
+.kicker{display:inline-flex;align-items:center;gap:10px;margin:0 0 14px;font:italic 400 22px/1 var(--display);color:var(--rose2)}
+.kicker::before{content:"";width:34px;height:1px;background:currentColor;opacity:.6}
+h1{margin:0;font:400 clamp(44px,6.6vw,84px)/.98 var(--display);font-variation-settings:"SOFT" 100,"opsz" 144;letter-spacing:-.02em;text-wrap:balance}
+h1 em{font-style:italic;font-weight:300}
+.lead{margin:0;font-size:17px;color:var(--muted);max-width:42ch}
+.facts{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.facts li{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;color:var(--ink);white-space:nowrap}
+.facts svg{width:16px;height:16px;flex:none;stroke:var(--rose2)}
+.btn{appearance:none;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 30px;border-radius:999px;font-weight:700;font-size:17px;letter-spacing:.01em;transition:transform .2s,box-shadow .2s,background .2s,opacity .2s;-webkit-tap-highlight-color:transparent}
+.btn.primary{position:relative;overflow:hidden;background:linear-gradient(180deg,#ffa3bd,var(--rose));color:var(--roseInk);box-shadow:0 18px 40px -14px rgba(255,120,160,.7),inset 0 1px 0 rgba(255,255,255,.5)}
+.btn.primary::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);animation:sheen 4.5s ease-in-out 1.2s infinite}
+@keyframes sheen{0%,60%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 24px 48px -14px rgba(255,120,160,.8),inset 0 1px 0 rgba(255,255,255,.5)}
+.btn.primary:active{transform:translateY(0) scale(.98)}
+.btn.primary:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.primary:disabled::after{display:none}
+.btn.ghost{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);min-height:48px;padding:0 20px;font-weight:600;font-size:15px;text-decoration:none}
+.btn.ghost:hover{background:var(--card2)}
+.btn svg{width:18px;height:18px;flex:none}
+.cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px}
+.again{font-size:14px;color:var(--muted)}
+.linkbtn{appearance:none;background:none;border:0;padding:4px 2px;color:var(--rose2);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+
+/* booking */
+.wrap{width:100%;max-width:780px;display:grid;gap:26px}
+.top{display:flex;align-items:center;gap:12px}
+.back{appearance:none;border:0;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;flex:none}
+.back:hover{background:var(--card2)}
+.back svg{width:20px;height:20px}
+h2{margin:0;font:400 clamp(32px,4.6vw,48px)/1.05 var(--display);font-variation-settings:"SOFT" 100;letter-spacing:-.015em;text-wrap:balance}
+.sub{margin:6px 0 0;color:var(--muted)}
+.panel{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:var(--r);padding:clamp(18px,3vw,28px);display:grid;gap:14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-weight:600;font-size:15px}
+.label span{font-weight:500;color:var(--faint);font-size:13px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{appearance:none;border:0;cursor:pointer;border-radius:18px;padding:12px 2px 10px;display:grid;justify-items:center;gap:2px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px var(--line);transition:background .2s,transform .2s,box-shadow .2s}
+.day b{font:500 clamp(22px,3.4vw,30px)/1 var(--display);font-variation-settings:"SOFT" 100}
+.day .wd{font-size:13px;font-weight:700;color:var(--muted)}
+.day .mo{font-size:11px;color:var(--faint)}
+.day:hover{background:var(--card2);transform:translateY(-2px)}
+.day[aria-checked="true"]{background:var(--rose);color:var(--roseInk);box-shadow:0 12px 26px -12px rgba(255,120,160,.8)}
+.day[aria-checked="true"] .wd,.day[aria-checked="true"] .mo{color:var(--roseInk)}
+.times{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.time{appearance:none;border:0;cursor:pointer;min-height:52px;border-radius:14px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px var(--line);font-weight:600;font-size:16px;font-variant-numeric:tabular-nums;display:grid;place-items:center;line-height:1.1;transition:background .2s,transform .15s}
+.time small{display:block;font-size:11px;font-weight:500;color:var(--faint)}
+.time:hover{background:var(--card2)}
+.time[aria-checked="true"]{background:var(--foam);color:var(--roseInk);transform:scale(1.04)}
+.time[aria-checked="true"] small{color:var(--roseInk)}
+.times[aria-disabled="true"]{opacity:.45;pointer-events:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{appearance:none;border:0;cursor:pointer;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px var(--line);font-weight:500;font-size:15px;display:inline-flex;align-items:center;gap:8px;transition:background .2s}
+.chip::before{content:"";width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--muted);transition:all .2s}
+.chip[aria-pressed="true"]{background:rgba(255,143,174,.18);box-shadow:inset 0 0 0 1px var(--rose)}
+.chip[aria-pressed="true"]::before{background:var(--rose);box-shadow:none}
+.bar{position:sticky;bottom:0;z-index:5;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:14px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  background:linear-gradient(180deg,rgba(28,14,27,0),rgba(28,14,27,.92) 30%);}
+.bar-in{max-width:780px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:rgba(43,21,41,.9);box-shadow:inset 0 0 0 1px var(--line),0 20px 40px -20px rgba(0,0,0,.7);border-radius:26px;padding:12px 12px 12px 20px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.sum{display:grid;line-height:1.3}
+.sum b{font:500 19px/1.2 var(--display)}
+.sum span{font-size:13px;color:var(--muted)}
+.bar .btn{min-height:52px}
+
+/* done */
+.done{width:100%;max-width:620px;display:grid;gap:26px;justify-items:center;text-align:center}
+.okb{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;position:relative;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9) 0 8%,rgba(255,255,255,.15) 26%,rgba(255,180,210,.15) 60%,rgba(170,215,255,.35) 100%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4),0 20px 50px -16px rgba(255,140,180,.6)}
+.okb svg{width:44px;height:44px;stroke:var(--foam);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40}
+.enter .okb{animation:pop .7s cubic-bezier(.3,1.6,.5,1) both}
+.enter .okb svg{animation:draw .5s .45s ease-out forwards}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@keyframes draw{to{stroke-dashoffset:0}}
+.ticket{width:100%;position:relative;border-radius:var(--r);background:linear-gradient(160deg,rgba(255,236,244,.12),rgba(255,236,244,.04));box-shadow:inset 0 0 0 1px var(--line);padding:26px clamp(18px,4vw,34px);display:grid;gap:14px;text-align:left}
+.ticket::before,.ticket::after{content:"";position:absolute;top:calc(50% - 12px);width:24px;height:24px;border-radius:50%;background:var(--bg)}
+.ticket::before{left:-12px}.ticket::after{right:-12px}
+.t-row{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:baseline}
+.t-day{font:400 clamp(26px,4vw,34px)/1.1 var(--display);font-variation-settings:"SOFT" 100}
+.t-time{font:500 clamp(26px,4vw,34px)/1.1 var(--display);color:var(--rose2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.t-meta{display:flex;flex-wrap:wrap;gap:8px 18px;padding-top:14px;border-top:1px dashed var(--line);font-size:14px;color:var(--muted)}
+.t-meta b{color:var(--ink);font-weight:600}
+.maplink{color:var(--rose2);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.maplink::after{content:" ↗";font-weight:500}
+.cal{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.note{font-size:14px;color:var(--muted);max-width:46ch;margin:0}
+.note.ok{color:var(--ok)}
+.note.warn{color:var(--glow)}
+.burst{position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:50;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95) 0 10%,rgba(255,255,255,.2) 30%,rgba(255,180,210,.15) 62%,rgba(170,215,255,.45) 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);animation:fly .9s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes fly{from{transform:translate(var(--sx),var(--sy)) scale(.2);opacity:1}to{transform:translate(var(--ex),var(--ey)) scale(1);opacity:0}}
+
+/* admin */
+.admin{width:100%;max-width:820px;display:grid;gap:22px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:13px;color:var(--muted);white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.pill.live i{background:var(--ok);box-shadow:0 0 0 4px rgba(143,227,192,.18);animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(143,227,192,0)}}
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+.empty b{display:block;font:400 26px/1.2 var(--display);color:var(--ink);margin-bottom:6px}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hist li{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;color:var(--muted)}
+.hist li b{color:var(--ink);font-weight:600}
+
+@media (max-width:760px){
+  .intro{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "photo" "body";row-gap:24px;text-align:left}
+  .i-photo{max-width:360px}
+  .arch{aspect-ratio:1/1;max-height:44svh;margin-inline:auto}
+  .intro{row-gap:20px}
+  .i-body{gap:18px}
+  .stamp{width:88px;height:88px;font-size:15px;right:-6px;bottom:28px}
+  .i-body .btn.primary{width:100%}
+  .screen{align-items:flex-start}
+  .bar .btn{flex:1 1 100%}
+  .times{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .time:last-child{grid-column:1 / -1}
+  .bar-in{padding:12px}
+  .sum{padding:0 6px}
+}
+@media (max-width:380px){
+  .days{gap:5px}
+  .day{border-radius:14px;padding:10px 0 8px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .bubbles{display:none}
+  .okb svg{stroke-dashoffset:0}
+}
+</style>
+</head>
+<body>
+<div class="bubbles" id="bubbles" aria-hidden="true"></div>
+
+<main>
+  <!-- 1. Invitation -->
+  <section class="screen enter" id="s-intro" aria-labelledby="h-intro">
+    <div class="intro">
+      <div class="i-head in">
+        <p class="kicker">Kutse</p>
+        <h1 id="h-intro">Mullivanni õhtu <em>minuga</em></h1>
+      </div>
+      <figure class="i-photo in">
+        <div class="halo"></div>
+        <div class="arch"><img src="hero.jpg" alt="Paar vannis küünlavalguses, akna taga õhtune meri" width="564" height="667"></div>
+        <div class="stamp" aria-hidden="true"><span>ainult<br>kahele<small>2 tundi</small></span></div>
+      </figure>
+      <div class="i-body in">
+        <p class="lead">Soe vesi, palju vahtu ja küünlavalgus. Vali endale sobiv õhtu ja kellaaeg.</p>
+        <ul class="facts">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span id="f-week">Järgmine nädal</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>17:00 – 23:00</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Kestus 2 tundi</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>La Tropica Canggu</li>
+        </ul>
+        <div class="cta-row">
+          <button class="btn primary" id="go" type="button">Broneeri aeg</button>
+          <p class="again" id="again" hidden>Sinu aeg: <b id="again-t"></b> <button class="linkbtn" id="again-v" type="button">Vaata</button></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Booking -->
+  <section class="screen" id="s-book" aria-labelledby="h-book" hidden>
+    <div class="wrap">
+      <div class="top in">
+        <button class="back" id="back1" type="button" aria-label="Tagasi kutse juurde"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h2 id="h-book" tabindex="-1">Vali sobiv aeg</h2>
+      </div>
+
+      <div class="panel in">
+        <div class="label" id="l-day">Päev <span id="l-day-r">järgmine nädal</span></div>
+        <div class="days" id="days" role="radiogroup" aria-labelledby="l-day"></div>
+      </div>
+
+      <div class="panel in">
+        <div class="label" id="l-time">Algusaeg <span>Bali aeg, kestus 2 h</span></div>
+        <div class="times" id="times" role="radiogroup" aria-labelledby="l-time" aria-disabled="true"></div>
+      </div>
+
+      <div class="panel in">
+        <div class="label" id="l-wish">Mida sooviksid juurde? <span>valikuline</span></div>
+        <div class="chips" id="chips" role="group" aria-labelledby="l-wish"></div>
+      </div>
+
+      <div class="bar">
+        <div class="bar-in">
+          <div class="sum" aria-live="polite"><b id="sum-a">Vali päev</b><span id="sum-b">ja seejärel kellaaeg</span></div>
+          <button class="btn primary" id="confirm" type="button" disabled>Kinnita broneering</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Thank you -->
+  <section class="screen" id="s-done" aria-labelledby="h-done" hidden>
+    <div class="done">
+      <div class="okb in" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <div class="in">
+        <h2 id="h-done" tabindex="-1">Aitäh! Aeg on broneeritud.</h2>
+        <p class="sub">Vesi on soe ja vahtu jagub.</p>
+      </div>
+      <div class="ticket in" id="ticket"></div>
+      <div class="cal in">
+        <a class="btn ghost" id="gcal" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Google Calendar</a>
+        <button class="btn ghost" id="acal" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>Apple kalender</button>
+      </div>
+      <p class="note" id="cal-note" aria-live="polite" hidden></p>
+      <p class="note" id="save-note" aria-live="polite"></p>
+      <button class="linkbtn" id="change" type="button">Muuda aega</button>
+    </div>
+  </section>
+
+  <!-- Admin (#admin) -->
+  <section class="screen" id="s-admin" aria-labelledby="h-admin" hidden>
+    <div class="admin">
+      <div class="top" style="justify-content:space-between;flex-wrap:wrap">
+        <div>
+          <h2 id="h-admin">Broneeringud</h2>
+          <p class="sub">Mullivanni õhtu, järgmine nädal</p>
+        </div>
+        <span class="pill" id="live"><i></i><span id="live-t">Laen…</span></span>
+      </div>
+      <div id="a-body"><div class="panel empty"><b>Laen andmeid…</b>Hetk.</div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WD = ['pühapäev','esmaspäev','teisipäev','kolmapäev','neljapäev','reede','laupäev'];
+const WS = ['P','E','T','K','N','R','L'];
+const MO = ['jaanuar','veebruar','märts','aprill','mai','juuni','juuli','august','september','oktoober','november','detsember'];
+const WISHES = ['Vein','Šampanja','Küünlad','Muusika','Maasikad','Šokolaad','Massaaž'];
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const pad = n => String(n).padStart(2,'0');
+const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+const longDate = d => WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()];
+const LS = 'mullivann-booking';
+const store = {
+  get(){ try { return JSON.parse(localStorage.getItem(LS) || 'null'); } catch(e){ return null; } },
+  set(v){ try { localStorage.setItem(LS, JSON.stringify(v)); } catch(e){} }
+};
+
+/* All times are Bali time (WITA, UTC+8, no daylight saving), whatever timezone the phone is set to.
+   week[] holds Bali calendar dates as plain local dates, used only for labels. */
+const BALI = 8 * 60;
+const nowBali = new Date(Date.now() + BALI * 60000);
+const minLabel = m => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
+/* next week: the Monday after today (in Bali), through Sunday */
+const today = new Date(nowBali.getUTCFullYear(), nowBali.getUTCMonth(), nowBali.getUTCDate());
+const monday = new Date(today); monday.setDate(today.getDate() + (((8 - today.getDay()) % 7) || 7));
+const week = Array.from({length:7}, (_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return d; });
+const sunday = week[6];
+const rangeTxt = monday.getMonth() === sunday.getMonth()
+  ? monday.getDate() + '.–' + sunday.getDate() + '. ' + MO[sunday.getMonth()]
+  : monday.getDate() + '. ' + MO[monday.getMonth()] + ' – ' + sunday.getDate() + '. ' + MO[sunday.getMonth()];
+$('#f-week').textContent = rangeTxt;
+$('#l-day-r').textContent = rangeTxt;
+const SLOTS = Array.from({length:13}, (_, i) => 17*60 + i*30); /* 17:00 ... 23:00 */
+const PLACE = 'La Tropica Canggu, tuba 535';
+const MAPS = 'https://maps.app.goo.gl/vHmXgKRspcAGyg7v9';
+
+/* bubbles */
+{
+  const n = matchMedia('(max-width:600px)').matches ? 12 : 22;
+  let html = '';
+  for (let i = 0; i < n; i++) {
+    const s = 8 + Math.random() * 46;
+    html += `<span class="bubble" style="--x:${(Math.random()*100).toFixed(1)}%;--s:${s.toFixed(0)}px;--d:${(12 + Math.random()*14).toFixed(1)}s;--delay:${(-Math.random()*20).toFixed(1)}s;--sway:${(Math.random()*80-40).toFixed(0)}px"></span>`;
+  }
+  $('#bubbles').innerHTML = html;
+}
+
+/* state */
+let selDay = null, selMin = null, wishes = new Set(), booking = store.get();
+
+/* screens */
+const screens = ['#s-intro','#s-book','#s-done','#s-admin'];
+function show(id, focus){
+  for (const s of screens) { const el = $(s); if (s !== id) { el.hidden = true; el.classList.remove('enter'); } }
+  const el = $(id); el.hidden = false; el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
+  window.scrollTo({top:0, behavior:'instant'});
+  if (focus) { const h = $(focus); h && h.focus({preventScroll:true}); }
+}
+
+/* booking UI */
+function renderDays(){
+  $('#days').innerHTML = week.map((d, i) =>
+    `<button type="button" class="day" role="radio" aria-checked="${selDay === i}" data-i="${i}" aria-label="${cap(longDate(d))}">
+      <span class="wd">${WS[d.getDay()]}</span><b>${d.getDate()}</b><span class="mo">${MO[d.getMonth()].slice(0,4)}</span></button>`).join('');
+}
+function renderTimes(){
+  $('#times').setAttribute('aria-disabled', selDay === null ? 'true' : 'false');
+  $('#times').innerHTML = SLOTS.map(m => {
+    const h = Math.floor(m/60) % 24, mm = m % 60, lab = pad(h) + ':' + pad(mm);
+    return `<button type="button" class="time" role="radio" aria-checked="${selMin === m}" data-m="${m}" ${selDay === null ? 'tabindex="-1"' : ''}>
+      <span>${lab}${m === 1440 ? '<small>kesköö</small>' : ''}</span></button>`;
+  }).join('');
+}
+function renderChips(){
+  $('#chips').innerHTML = WISHES.map(w => `<button type="button" class="chip" aria-pressed="${wishes.has(w)}" data-w="${esc(w)}">${esc(w)}</button>`).join('');
+}
+/* exact moments for a Bali-time slot: Bali midnight of that day + minutes, minus the UTC+8 offset */
+function slotDates(dayIdx, min){
+  const d = week[dayIdx];
+  const s = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) + (min - BALI) * 60000);
+  const e = new Date(s.getTime() + 120*60000);
+  return [s, e];
+}
+function renderSum(){
+  const btn = $('#confirm');
+  if (selDay === null) { $('#sum-a').textContent = 'Vali päev'; $('#sum-b').textContent = 'ja seejärel kellaaeg'; btn.disabled = true; return; }
+  $('#sum-a').textContent = cap(longDate(week[selDay]));
+  if (selMin === null) { $('#sum-b').textContent = 'Nüüd vali kellaaeg'; btn.disabled = true; return; }
+  $('#sum-b').textContent = 'kell ' + minLabel(selMin) + '–' + minLabel(selMin + 120) + (wishes.size ? ' · ' + [...wishes].join(', ').toLowerCase() : '');
+  btn.disabled = false;
+}
+$('#days').addEventListener('click', e => {
+  const b = e.target.closest('.day'); if (!b) return;
+  selDay = +b.dataset.i; renderDays(); renderTimes(); renderSum();
+  $(`.day[data-i="${selDay}"]`).focus();
+});
+$('#times').addEventListener('click', e => {
+  const b = e.target.closest('.time'); if (!b || selDay === null) return;
+  selMin = +b.dataset.m; renderTimes(); renderSum();
+  $(`.time[data-m="${selMin}"]`).focus();
+});
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const w = b.dataset.w; wishes.has(w) ? wishes.delete(w) : wishes.add(w);
+  b.setAttribute('aria-pressed', wishes.has(w)); renderSum();
+});
+/* arrow keys inside radio groups */
+for (const [grp, sel] of [['#days','.day'],['#times','.time']]) {
+  $(grp).addEventListener('keydown', e => {
+    if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
+    const items = [...$(grp).querySelectorAll(sel)], i = items.indexOf(document.activeElement); if (i < 0) return;
+    e.preventDefault(); const d = (e.key === 'ArrowLeft' || e.key === 'ArrowUp') ? -1 : 1;
+    items[(i + d + items.length) % items.length].focus();
+  });
+}
+
+/* calendar links */
+const utc = d => d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+const TITLE = 'Mullivanni õhtu';
+function gcalUrl(b){
+  const p = new URLSearchParams({action:'TEMPLATE', text:TITLE, ctz:'Asia/Makassar', dates:utc(new Date(b.startTs)) + '/' + utc(new Date(b.endTs)),
+    details:'Soe vesi, palju vahtu ja küünlavalgus.' + (b.wishes && b.wishes.length ? ' Soovid: ' + b.wishes.join(', ') + '.' : '') + '\nKaart: ' + MAPS, location:PLACE});
+  return 'https://calendar.google.com/calendar/render?' + p.toString();
+}
+function ics(b){
+  const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mullivanni ohtu//ET','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',
+    'UID:' + b.startTs + '@mullivanni-ohtu','DTSTAMP:' + utc(new Date()),'DTSTART:' + utc(new Date(b.startTs)),'DTEND:' + utc(new Date(b.endTs)),
+    'SUMMARY:' + TITLE,'DESCRIPTION:Soe vesi\\, palju vahtu ja küünlavalgus.' + (b.wishes && b.wishes.length ? ' Soovid: ' + b.wishes.join('\\, ') + '.' : '') + '\\nKaart: ' + MAPS,
+    'LOCATION:' + PLACE.replace(/,/g, '\\,'), 'URL:' + MAPS,'BEGIN:VALARM','TRIGGER:-PT1H','ACTION:DISPLAY','DESCRIPTION:' + TITLE + ' tunni pärast','END:VALARM','END:VEVENT','END:VCALENDAR'];
+  return L.join('\r\n') + '\r\n';
+}
+let downloads = null;
+/* Apple Calendar: hands an .ics file to the viewer (iPhone shows "Add to Calendar", Mac opens Calendar) */
+async function saveIcs(b, note){
+  const say = t => { if (note) { note.textContent = t; note.hidden = !t; } };
+  say('');
+  if (!downloads && window.claude && window.claude.use) downloads = await window.claude.use('downloads').catch(() => null);
+  if (!downloads) { say('Siin vaates ei saa kalendrifaili salvestada. Ava leht telefoni brauseris või kasuta Google Calendari.'); return; }
+  try { await downloads.save({filename:'mullivanni-ohtu.ics', data: ics(b)}); say('Ava salvestatud fail, et see Apple kalendrisse lisada.'); }
+  catch (e) {
+    const c = e && e.code;
+    if (c === 'declined') return;
+    if (c === 'rate_limited') say('Hetk, proovi uuesti.');
+    else say('Kalendrifaili ei saanud siin salvestada. Ava leht telefoni brauseris või kasuta Google Calendari.');
+  }
+}
+
+function ticketHtml(b){
+  /* show what she picked, as she saw it, even if the admin is in another timezone */
+  const s = new Date(b.startTs), e = new Date(b.endTs), ev = new Date(b.dayTs || b.startTs);
+  const dayTxt = b.label || cap(longDate(ev)), timeTxt = (b.start && b.end) ? b.start + '–' + b.end : hm(s) + '–' + hm(e);
+  return `<div class="t-row"><span class="t-day">${esc(dayTxt)}</span><span class="t-time">${esc(timeTxt)}</span></div>
+    <div class="t-meta"><span>Kestus <b>2 tundi</b></span><span>Koht <a class="maplink" href="${MAPS}" target="_blank" rel="noopener">${esc(PLACE)}</a></span>${b.wishes && b.wishes.length ? `<span>Soovid <b>${esc(b.wishes.join(', ').toLowerCase())}</b></span>` : ''}</div>`;
+}
+function renderDone(b){
+  $('#ticket').innerHTML = ticketHtml(b);
+  $('#gcal').href = gcalUrl(b);
+  $('#cal-note').hidden = true;
+}
+
+/* bubble burst from the confirm button */
+function burst(el){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = el.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2;
+  for (let i = 0; i < 18; i++) {
+    const b = document.createElement('span'), a = Math.random()*Math.PI*2, dist = 80 + Math.random()*170, s = 10 + Math.random()*28;
+    b.className = 'burst';
+    b.style.cssText = `width:${s}px;height:${s}px;--sx:${cx - s/2}px;--sy:${cy - s/2}px;--ex:${cx - s/2 + Math.cos(a)*dist}px;--ey:${cy - s/2 + Math.sin(a)*dist - 60}px;animation-delay:${Math.random()*.12}s`;
+    document.body.appendChild(b); setTimeout(() => b.remove(), 1200);
+  }
+}
+
+/* database */
+let db = null, dbReady = null;
+function getDb(){
+  if (!dbReady) dbReady = (window.claude && window.claude.use ? Promise.race([window.claude.use('db'), new Promise(r => setTimeout(() => r(null), 10000))]) : Promise.resolve(null)).then(v => (db = v)).catch(() => null);
+  return dbReady;
+}
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({code:'timeout'}), ms))]);
+
+$('#confirm').addEventListener('click', async () => {
+  if (selDay === null || selMin === null) return;
+  const btn = $('#confirm'); burst(btn);
+  btn.disabled = true; btn.textContent = 'Kinnitan…';
+  const [s, e] = slotDates(selDay, selMin);
+  const ev = week[selDay]; /* the evening she picked; a 00:00 start belongs to this evening */
+  const b = {day: ymd(ev), dayTs: ev.getTime(), min: selMin, tz: 'Asia/Makassar', start: minLabel(selMin), end: minLabel(selMin + 120), label: cap(longDate(ev)), startTs: s.getTime(), endTs: e.getTime(), wishes: [...wishes], createdAt: Date.now()};
+  booking = b; store.set(b);
+  let saved = false;
+  try {
+    const d = await getDb();
+    if (d) { await withTimeout(d.collection('bookings').doc('b' + b.createdAt).set(b), 12000); saved = true; }
+  } catch (err) { saved = false; }
+  renderDone(b);
+  const note = $('#save-note');
+  note.className = 'note ' + (saved ? 'ok' : 'warn');
+  note.textContent = saved ? 'Broneering on salvestatud ja jõudis minuni.' : 'Broneering ei jõudnud minuni. Tee sellest lehest ekraanipilt ja saada see mulle.';
+  setTimeout(() => { show('#s-done', '#h-done'); btn.textContent = 'Kinnita broneering'; btn.disabled = false; }, 450);
+});
+
+/* navigation */
+function openBooking(){
+  if (booking && selDay === null) {
+    const i = week.findIndex(d => ymd(d) === booking.day);
+    if (i >= 0) { selDay = i; if (SLOTS.includes(booking.min)) selMin = booking.min; }
+    wishes = new Set(booking.wishes || []);
+  }
+  renderDays(); renderTimes(); renderChips(); renderSum();
+  show('#s-book', '#h-book');
+}
+$('#go').addEventListener('click', openBooking);
+$('#back1').addEventListener('click', () => show('#s-intro'));
+$('#change').addEventListener('click', openBooking);
+$('#again-v').addEventListener('click', () => { if (!booking) return; renderDone(booking); $('#save-note').textContent = ''; show('#s-done', '#h-done'); });
+$('#acal').addEventListener('click', () => booking && saveIcs(booking, $('#cal-note')));
+function refreshAgain(){
+  const has = booking && booking.endTs > Date.now();
+  $('#again').hidden = !has;
+  if (has) { const ev = new Date(booking.dayTs || booking.startTs); $('#again-t').textContent = WD[ev.getDay()] + ' kell ' + (booking.start || hm(new Date(booking.startTs))); }
+}
+
+/* admin view */
+let adminStarted = false;
+async function startAdmin(){
+  show('#s-admin');
+  if (adminStarted) return; adminStarted = true;
+  const body = $('#a-body'), live = $('#live'), liveT = $('#live-t');
+  const user = window.claude && window.claude.use ? await window.claude.use('user').catch(() => null) : null;
+  const owner = user ? await user.isOwner().catch(() => false) : false;
+  if (!owner) {
+    body.innerHTML = '<div class="panel empty"><b>See vaade on ainult korraldajale.</b>Ava leht oma Claude\'i kontoga.</div>';
+    liveT.textContent = 'Pole ligipääsu'; return;
+  }
+  const d = await getDb();
+  if (!d) { body.innerHTML = '<div class="panel empty"><b>Andmebaas pole kättesaadav.</b>Proovi lehte hiljem uuesti avada.</div>'; liveT.textContent = 'Ühendus puudub'; return; }
+  const timer = setTimeout(() => { liveT.textContent = 'Ühendust ei saa veel'; }, 10000);
+  d.collection('bookings').orderBy('createdAt', 'desc').limit(50).onSnapshot(snap => {
+    if (!snap.metadata.fromCache) clearTimeout(timer);
+    live.classList.add('live'); liveT.textContent = 'Uueneb ise';
+    const rows = snap.docs.map(x => x.data()).filter(x => x && typeof x.startTs === 'number');
+    if (!rows.length) {
+      body.innerHTML = '<div class="panel empty"><b>Veel pole broneeringut.</b>Kui ta aja valib, ilmub see siia kohe.</div>'; return;
+    }
+    const b = rows[0], c = new Date(b.createdAt);
+    body.innerHTML = `<div class="ticket">${ticketHtml(b)}</div>
+      <p class="note" style="margin:0">Broneeritud ${esc(c.getDate() + '. ' + MO[c.getMonth()] + ' kell ' + hm(c))}</p>
+      <div class="cal" style="justify-content:flex-start">
+        <a class="btn ghost" href="${esc(gcalUrl(b))}" target="_blank" rel="noopener">Lisa Google Calendarisse</a>
+        <button class="btn ghost" type="button" id="a-ics">Lisa Apple kalendrisse</button>
+      </div>
+      <p class="note" id="a-note" style="margin:0" hidden></p>
+      ${rows.length > 1 ? `<div class="panel"><div class="label">Varasemad valikud <span>${rows.length - 1}</span></div><ul class="hist">${rows.slice(1).map(r => {
+        const s = new Date(r.startTs), e = new Date(r.endTs), cc = new Date(r.createdAt), ev = new Date(r.dayTs || r.startTs);
+        return `<li><b>${esc(r.label || cap(longDate(ev)))}, ${esc(r.start && r.end ? r.start + '–' + r.end : hm(s) + '–' + hm(e))}</b><span>muudetud ${esc(cc.getDate() + '.' + (cc.getMonth()+1) + ' ' + hm(cc))}</span></li>`;
+      }).join('')}</ul></div>` : ''}`;
+    const ib = $('#a-ics'); if (ib) ib.addEventListener('click', () => saveIcs(b, $('#a-note')));
+  }, () => { clearTimeout(timer); live.classList.remove('live'); liveT.textContent = 'Ühendus katkes'; });
+}
+
+function route(){
+  if (location.hash === '#admin') startAdmin();
+  else if (!$('#s-admin').hidden) show('#s-intro');
+}
+window.addEventListener('hashchange', route);
+
+refreshAgain();
+route();
+if (window.claude && window.claude.use) {
+  window.claude.use('downloads').then(v => { downloads = v; }).catch(() => {});
+  getDb();
+}
+}
+</script>
+</body>
+</html>
