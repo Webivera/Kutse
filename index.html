@@ -471,21 +471,23 @@ function burst(el){
   }
 }
 
-/* notifications: the booking is sent to a private ntfy.sh channel, which pushes it to the ntfy app on my phone */
-const NTFY = 'https://ntfy.sh';
-const TOPIC = 'kutse-a1f9d3c52fe5acd5';
-async function notify(b){
-  const wish = b.wishes && b.wishes.length ? 'Soovid: ' + b.wishes.join(', ').toLowerCase() : 'Lisasoove pole';
-  const gcal = gcalUrl(b);
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
+/* notifications: each booking or change is sent to Formspree, which emails it to me */
+const FORM = 'https://formspree.io/f/mqpbkzql';
+async function notify(b, prev){
+  const when = b.label + ', ' + b.start + '–' + b.end;
+  const data = {
+    _subject: (prev ? 'Broneering muudetud: ' : 'Uus broneering: ') + when,
+    'Tüüp': prev ? 'Muudetud broneering' : 'Uus broneering',
+    'Päev': b.label,
+    'Kellaaeg': b.start + '–' + b.end + ' (Bali aeg)',
+    'Soovid': b.wishes && b.wishes.length ? b.wishes.join(', ').toLowerCase() : 'pole',
+    'Koht': PLACE + ' — ' + MAPS,
+    'Lisa Google kalendrisse': gcalUrl(b)
+  };
+  if (prev) data['Eelmine aeg'] = prev.label + ', ' + prev.start + '–' + prev.end;
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 15000);
   try {
-    const r = await fetch(NTFY, {method:'POST', signal: ctl.signal, body: JSON.stringify({
-      topic: TOPIC, priority: 5, tags: ['bathtub','heart'],
-      title: 'Mullivanni õhtu: ' + b.label + ', ' + b.start + '–' + b.end,
-      message: 'Ta broneeris aja! ' + wish + '.',
-      click: gcal,
-      actions: [{action:'view', label:'Lisa kalendrisse', url: gcal}, {action:'view', label:'Kaart', url: MAPS}]
-    })});
+    const r = await fetch(FORM, {method:'POST', signal: ctl.signal, headers:{'Accept':'application/json','Content-Type':'application/json'}, body: JSON.stringify(data)});
     return r.ok;
   } catch (e) { return false; } finally { clearTimeout(t); }
 }
@@ -497,8 +499,9 @@ $('#confirm').addEventListener('click', async () => {
   const [s, e] = slotDates(selDay, selMin);
   const ev = week[selDay]; /* the evening she picked */
   const b = {day: ymd(ev), dayTs: ev.getTime(), min: selMin, tz: 'Asia/Makassar', start: minLabel(selMin), end: minLabel(selMin + 120), label: cap(longDate(ev)), startTs: s.getTime(), endTs: e.getTime(), wishes: [...wishes], createdAt: Date.now()};
+  const prev = store.get(); /* a booking she made earlier on this device means this is a change */
   booking = b; store.set(b);
-  const saved = await notify(b);
+  const saved = await notify(b, prev && prev.startTs ? prev : null);
   renderDone(b);
   const note = $('#save-note');
   note.className = 'note ' + (saved ? 'ok' : 'warn');
@@ -527,47 +530,12 @@ function refreshAgain(){
   if (has) { const ev = new Date(booking.dayTs || booking.startTs); $('#again-t').textContent = WD[ev.getDay()] + ' kell ' + (booking.start || hm(new Date(booking.startTs))); }
 }
 
-/* admin view (#admin): reads the ntfy channel. ntfy.sh keeps messages for 12 hours; the push notifications stay in the app. */
-let adminTimer = null;
-function fromGcal(url){
-  const m = /dates=(\d{8}T\d{6}Z)%2F(\d{8}T\d{6}Z)/.exec(url || '');
-  if (!m) return null;
-  const p = x => Date.UTC(+x.slice(0,4), +x.slice(4,6) - 1, +x.slice(6,8), +x.slice(9,11), +x.slice(11,13));
-  return {startTs: p(m[1]), endTs: p(m[2])};
-}
-async function loadAdmin(){
-  const body = $('#a-body'), live = $('#live'), liveT = $('#live-t');
-  let rows;
-  try {
-    const r = await fetch(NTFY + '/' + TOPIC + '/json?poll=1&since=all');
-    if (!r.ok) throw 0;
-    rows = (await r.text()).split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } })
-      .filter(x => x && x.event === 'message').sort((a, b) => b.time - a.time);
-  } catch (e) { live.classList.remove('live'); liveT.textContent = 'Ühendus puudub'; return; }
-  live.classList.add('live'); liveT.textContent = 'Uueneb ise';
-  if (!rows.length) {
-    body.innerHTML = '<div class="panel empty"><b>Siin pole praegu broneeringut.</b>Uus broneering ilmub siia kohe ja püsib siin 12 tundi. Teavitus jõuab ka su telefoni ntfy äppi ja jääb sinna alles.</div>';
-    return;
-  }
-  const x = rows[0], c = new Date(x.time * 1000), when = fromGcal(x.click);
-  body.innerHTML = `<div class="ticket"><div class="t-row"><span class="t-day">${esc(String(x.title || '').replace(/^Mullivanni õhtu: /, ''))}</span></div>
-      <div class="t-meta"><span>${esc(x.message || '')}</span><span>Koht <a class="maplink" href="${MAPS}" target="_blank" rel="noopener">${esc(PLACE)}</a></span></div></div>
-    <p class="note" style="margin:0">Broneeritud ${esc(c.getDate() + '. ' + MO[c.getMonth()] + ' kell ' + hm(c))}</p>
-    <div class="cal" style="justify-content:flex-start">
-      ${/^https:\/\/calendar\.google\.com\//.test(x.click || '') ? `<a class="btn ghost" href="${esc(x.click)}" target="_blank" rel="noopener">Lisa Google Calendarisse</a>` : ''}
-      ${when ? '<button class="btn ghost" type="button" id="a-ics">Lisa Apple kalendrisse</button>' : ''}
-    </div>
-    ${rows.length > 1 ? `<div class="panel"><div class="label">Varasemad valikud <span>${rows.length - 1}</span></div><ul class="hist">${rows.slice(1).map(r => {
-      const cc = new Date(r.time * 1000);
-      return `<li><b>${esc(String(r.title || '').replace(/^Mullivanni õhtu: /, ''))}</b><span>muudetud ${esc(cc.getDate() + '.' + (cc.getMonth()+1) + ' ' + hm(cc))}</span></li>`;
-    }).join('')}</ul></div>` : ''}`;
-  const ib = $('#a-ics');
-  if (ib && when) ib.addEventListener('click', () => saveIcs({...when, wishes: []}, null));
-}
+/* admin view (#admin): bookings arrive by email and are listed in the Formspree dashboard */
 function startAdmin(){
   show('#s-admin');
-  if (adminTimer) return;
-  loadAdmin(); adminTimer = setInterval(loadAdmin, 30000);
+  $('#live').classList.add('live'); $('#live-t').textContent = 'E-posti teel';
+  $('#a-body').innerHTML = `<div class="panel empty"><b>Broneeringud tulevad sulle e-postile.</b>Iga uus broneering ja muudatus saadetakse kohe e-kirjaga. Kõik broneeringud on ka Formspree's.
+    <div class="cal" style="margin-top:18px"><a class="btn ghost" href="https://formspree.io/forms/mqpbkzql/submissions" target="_blank" rel="noopener">Ava broneeringud Formspree's</a></div></div>`;
 }
 
 function route(){
